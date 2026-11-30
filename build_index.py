@@ -56,6 +56,7 @@ page = f"""<!doctype html><html lang="sr"><head><meta charset="utf-8">
 body{{margin:0;background:var(--paper);color:var(--ink);font-family:'Atkinson Hyperlegible',Verdana,sans-serif}}
 main{{max-width:720px;margin:0 auto;padding:56px 20px 72px}}
 header{{display:grid;grid-template-columns:1fr 40px;gap:24px;align-items:stretch;margin-bottom:40px}}
+.hd{{display:flex;align-items:flex-end}}
 h1{{font-family:'Bricolage Grotesque',Verdana,sans-serif;font-size:clamp(44px,9vw,72px);line-height:.95;letter-spacing:-.03em;margin:0 0 14px}}
 .by{{margin:0;color:var(--body);font-size:17px}}
 .strip{{position:relative;background:#fff;border-radius:3px;min-height:150px}}
@@ -82,7 +83,7 @@ ul{{list-style:none;margin:0;padding:0}}
 footer{{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--body);line-height:1.55}}
 @media (prefers-reduced-motion:reduce){{.item{{transition:none}}}}
 </style></head><body><main>
-<header><div><h1>Prezentacije</h1><p class="by">Oleg Lučić, Gimnazija u Čačku</p></div><div class="strip" aria-hidden="true">{spots}</div></header>
+<header><div class="hd"><h1>Prezentacije</h1></div><div class="strip" aria-hidden="true">{spots}</div></header>
 <label class="search"><input id="q" type="search" placeholder="Traži po naslovu, predmetu ili autoru" aria-label="Pretraga prezentacija"></label>
 <div class="chips" role="group" aria-label="Predmeti">{chips}</div>
 <ul id="list">{rows}</ul>
