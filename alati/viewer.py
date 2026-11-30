@@ -1,0 +1,80 @@
+"""Zajednički pregledač: ista dugmad i ponašanje za HTML, PDF, PowerPoint i Google Slides.
+
+page() pravi ceo HTML. Svaki format daje svoj "motor" (engine_js) koji definiše objekat V:
+  V.n            broj slajdova (null ako format sam upravlja, npr. Google Slides)
+  V.show(i)      prikaži slajd i (od 0)
+  V.lum(i)       svetlina pozadine slajda 0..1 (za boju dugmića), može biti async
+  V.fit()        prilagodi veličinu ekranu
+"""
+import html as _html
+
+COPY = "© 2026 Oleg Lučić i koautori. Sva prava zadržana."
+FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">'
+
+CHROME_CSS = """
+html,body{margin:0;height:100%;background:#0E1621;overflow:hidden;font-family:'Atkinson Hyperlegible',Verdana,sans-serif;-webkit-user-select:none;user-select:none}
+#vp{position:fixed;inset:0;overflow:hidden}
+#bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;font-size:15px;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+@media (hover:hover){body:hover #bar{opacity:1;pointer-events:auto}}
+#bar.show,#bar:focus-within{opacity:1;pointer-events:auto}
+#bar button,#bar a{background:transparent;color:var(--ui-fg);border:0;border-radius:999px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+#bar button:hover,#bar a:hover{background:var(--ui-hover)}
+#bar button:focus-visible,#bar a:focus-visible,#fsb:focus-visible{outline:2px solid var(--ui-fg);outline-offset:2px}
+#bar span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+#fsb{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;opacity:.8;transition:opacity .2s;z-index:5}
+#fsb:hover{opacity:1}
+#fsb svg{width:20px;height:20px}
+body.ui-dark{--ui-bg:rgba(23,34,49,.86);--ui-fg:#F1F4F1;--ui-ring:rgba(241,244,241,.18);--ui-hover:rgba(241,244,241,.14)}
+body.ui-light{--ui-bg:rgba(241,244,241,.9);--ui-fg:#172231;--ui-ring:rgba(23,34,49,.2);--ui-hover:rgba(23,34,49,.08)}
+#copy{padding:0 10px;opacity:.7;font-size:12px;white-space:nowrap}
+@media (max-width:600px){#copy{display:none}#bar a{padding:9px 10px}}
+body.fs #bar,body.fs #hint,body.fs #fsb{display:none !important}
+body.fs.idle{cursor:none}
+#hint{display:none;position:fixed;top:12px;left:0;right:0;text-align:center;color:#C6CFD8;font-size:14px;z-index:4}
+@media (orientation:portrait) and (max-width:700px){body.paged #hint{display:block}}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#C6CFD8;font-size:15px}
+"""
+
+CHROME_JS = """
+const bar=document.getElementById('bar'),num=document.getElementById('num');
+let i=0;
+function setTheme(l){const d=l<.35;document.body.classList.toggle('ui-dark',!d);document.body.classList.toggle('ui-light',d)}
+async function go(n){if(!V.n)return;i=Math.max(0,Math.min(V.n-1,n));await V.show(i);num.textContent=(i+1)+' / '+V.n;history.replaceState(null,'','#'+(i+1));setTheme(await V.lum(i))}
+function fsc(){document.body.classList.toggle('fs',!!(document.fullscreenElement||document.webkitFullscreenElement))}
+document.addEventListener('fullscreenchange',fsc);document.addEventListener('webkitfullscreenchange',fsc);
+let it;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>document.body.classList.add('idle'),1500)});
+function toggleFs(){const d=document.documentElement;(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){document.getElementById('fsb').style.display='none';document.getElementById('fs').style.display='none'}
+document.getElementById('fsb').onclick=e=>{e.stopPropagation();toggleFs()};
+document.getElementById('fs').onclick=e=>{e.stopPropagation();toggleFs()};
+document.getElementById('prev').onclick=e=>{e.stopPropagation();go(i-1)};
+document.getElementById('next').onclick=e=>{e.stopPropagation();go(i+1)};
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))go(i+1);if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);if(e.key==='Home')go(0);if(e.key==='End')go(V.n-1);if(e.key==='f')toggleFs()});
+let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40&&V.n)go(i+(dx<0?1:-1));else if(!document.body.classList.contains('fs')){bar.classList.add('show');setTimeout(()=>bar.classList.remove('show'),2500)}x0=null});
+addEventListener('click',e=>{if(e.target.closest('#bar,#fsb,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
+addEventListener('resize',()=>V.fit());
+(async()=>{await V.ready;const l=document.getElementById('load');if(l)l.remove();V.fit();
+ if(V.n){document.body.classList.add('paged');go((parseInt(location.hash.slice(1))||1)-1)}
+ else{['prev','next','num'].forEach(x=>document.getElementById(x).style.display='none');setTheme(V.staticLum??0)}})();
+"""
+
+FS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+
+
+def page(title, body, engine_js, css="", head="", extra_buttons="", module=False):
+    t = _html.escape(title)
+    return f"""<!doctype html><html lang="sr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>{t}</title>{FONTS}{head}
+<style>{CHROME_CSS}{css}</style></head><body class="ui-dark">
+<div id="load">Učitavam…</div>
+<div id="vp">{body}</div>
+<div id="hint">Okreni telefon za veći prikaz</div>
+<button id="fsb" aria-label="Ceo ekran" title="Ceo ekran (F)">{FS_ICON}</button>
+<div id="bar"><a href="../index.html">← Sve prezentacije</a><button id="prev" aria-label="Prethodni slajd">‹</button><span id="num"></span><button id="next" aria-label="Sledeći slajd">›</button>{extra_buttons}<button id="fs">Ceo ekran</button><small id="copy">{COPY}</small></div>
+<script{' type="module"' if module else ''}>
+{engine_js}
+{CHROME_JS}
+</script></body></html>"""

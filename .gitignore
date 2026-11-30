@@ -1,3 +1,6 @@
+# nešifrovani sadržaj nikad ne ide u repo
 src/
+presentations.json
+site/
 node_modules/
-*.pdf.src
+__pycache__/

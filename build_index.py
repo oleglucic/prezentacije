@@ -18,6 +18,22 @@ def color(s):
     return COLORS.get(s) or FALLBACK[sum(map(ord, s)) % len(FALLBACK)]
 
 
+FMT = {"html": "", "pdf": "PDF", "pptx": "PowerPoint", "gslides": "Google Slides"}
+
+
+def plural(n):
+    if n % 10 == 1 and n % 100 != 11:
+        return f"{n} slajd"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return f"{n} slajda"
+    return f"{n} slajdova"
+
+
+def meta(x):
+    # datum ide na kraj, da se nikad ne pojavi tačka pa zarez
+    return (plural(x["slides"]) + ", " if x.get("slides") else "") + d(x["date"])
+
+
 def d(s):
     y, m, dd = s.split("-")
     return f"{int(dd)}. {MONTHS[int(m) - 1]} {y}."
@@ -29,9 +45,11 @@ rows = "".join(
     f'<li><a class="item" href="{e(x["file"])}" data-s="{e(x["subject"])}" style="--c:{color(x["subject"])}" '
     f'data-q="{e((x["title"] + " " + x["subject"] + " " + x.get("authors", "")).lower())}">'
     f'<span class="spot" aria-hidden="true"></span>'
-    f'<span class="txt"><span class="subj">{e(x["subject"])}</span>'
+    f'<span class="txt"><span class="subj">{e(x["subject"])}'
+    + (f'<span class="fmt">{FMT[x.get("type", "html")]}</span>' if FMT.get(x.get("type", "html")) else "")
+    + '</span>'
     f'<span class="t">{e(x["title"])}</span>'
-    f'<span class="m">{d(x["date"])}, {x["slides"]} slajdova</span>'
+    f'<span class="m">{meta(x)}</span>'
     + (f'<span class="a">{e(x["authors"])}</span>' if x.get("authors") else "")
     + "</span></a></li>"
     for x in items
@@ -76,7 +94,8 @@ ul{{list-style:none;margin:0;padding:0}}
 .item:hover{{transform:translateX(4px)}}
 .spot{{width:44px;height:26px;margin-top:4px;border-radius:50%;background:var(--c);opacity:.85}}
 .txt{{display:grid;gap:3px}}
-.subj{{font-size:14px;font-weight:700;color:var(--c)}}
+.subj{{font-size:14px;font-weight:700;color:var(--c);display:flex;gap:10px;align-items:center}}
+.fmt{{font-weight:400;color:var(--body);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px}}
 .t{{font-family:'Bricolage Grotesque',Verdana,sans-serif;font-size:25px;font-weight:600;line-height:1.15}}
 .m,.a{{font-size:15px;color:var(--body)}}
 #empty{{display:none;color:var(--body)}}
