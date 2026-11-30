@@ -4,23 +4,46 @@ from pathlib import Path
 
 items = json.loads(Path("presentations.json").read_text())
 items.sort(key=lambda x: x["date"], reverse=True)
-months = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"]
+MONTHS = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"]
+# boja po predmetu: tamne nijanse, čitljive kao tekst na papiru
+COLORS = {
+    "Hemija": "#2B5AA3", "Biologija": "#2F7A4A", "Fizika": "#6B3A92", "Matematika": "#A82C5F",
+    "Informatika": "#1F6F78", "Istorija": "#8A5A00", "Geografija": "#4F6B1F", "Srpski": "#9A3B22",
+    "Engleski": "#3D4C8C", "Filozofija": "#5E4B3C", "Sociologija": "#6E4A7E", "Psihologija": "#7A3E5B",
+}
+FALLBACK = ["#2B5AA3", "#A82C5F", "#6B3A92", "#8A5A00", "#2F7A4A", "#1F6F78"]
+
+
+def color(s):
+    return COLORS.get(s) or FALLBACK[sum(map(ord, s)) % len(FALLBACK)]
+
 
 def d(s):
     y, m, dd = s.split("-")
-    return f"{int(dd)}. {months[int(m) - 1]} {y}."
+    return f"{int(dd)}. {MONTHS[int(m) - 1]} {y}."
 
+
+e = html.escape
 subjects = sorted({x["subject"] for x in items})
 rows = "".join(
-    f'<a class="item" href="{html.escape(x["file"])}" data-s="{html.escape(x["subject"])}" '
-    f'data-q="{html.escape((x["title"] + " " + x["subject"] + " " + x.get("authors", "")).lower())}">'
-    f'<span class="subj">{html.escape(x["subject"])}</span>'
-    f'<span class="t">{html.escape(x["title"])}</span>'
-    f'<span class="m">{d(x["date"])} · {x["slides"]} slajdova</span></a>'
+    f'<li><a class="item" href="{e(x["file"])}" data-s="{e(x["subject"])}" style="--c:{color(x["subject"])}" '
+    f'data-q="{e((x["title"] + " " + x["subject"] + " " + x.get("authors", "")).lower())}">'
+    f'<span class="spot" aria-hidden="true"></span>'
+    f'<span class="txt"><span class="subj">{e(x["subject"])}</span>'
+    f'<span class="t">{e(x["title"])}</span>'
+    f'<span class="m">{d(x["date"])}, {x["slides"]} slajdova</span>'
+    + (f'<span class="a">{e(x["authors"])}</span>' if x.get("authors") else "")
+    + "</span></a></li>"
     for x in items
 )
-chips = '<button class="chip on" data-s="">Sve</button>' + "".join(
-    f'<button class="chip" data-s="{html.escape(s)}">{html.escape(s)}</button>' for s in subjects
+chips = '<button class="chip on" data-s="" aria-pressed="true">Sve</button>' + "".join(
+    f'<button class="chip" data-s="{e(s)}" style="--c:{color(s)}" aria-pressed="false"><span class="cd" aria-hidden="true"></span>{e(s)}</button>'
+    for s in subjects
+)
+# traka u zaglavlju: po jedna mrlja za svaku prezentaciju, na visini po redosledu
+n = len(items)
+spots = "".join(
+    f'<span style="--c:{color(x["subject"])};bottom:{18 + (i + 1) * (64 / (n + 1)):.1f}%"></span>' for i, x in enumerate(reversed(items))
 )
 
 page = f"""<!doctype html><html lang="sr"><head><meta charset="utf-8">
@@ -28,33 +51,47 @@ page = f"""<!doctype html><html lang="sr"><head><meta charset="utf-8">
 <title>Prezentacije</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
-:root{{--ink:#172231;--paper:#F1F4F1;--body:#4A5462;--line:#DDE3DD}}
+:root{{--ink:#172231;--paper:#F1F4F1;--body:#4A5462;--line:#C9D0CA}}
+*{{box-sizing:border-box}}
 body{{margin:0;background:var(--paper);color:var(--ink);font-family:'Atkinson Hyperlegible',Verdana,sans-serif}}
-main{{max-width:760px;margin:0 auto;padding:48px 20px 64px}}
-h1{{font-family:'Bricolage Grotesque',Verdana,sans-serif;font-size:44px;margin:0 0 24px;letter-spacing:-.02em}}
-input{{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}}
-input:focus{{outline:none;border-color:var(--ink)}}
-.chips{{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 24px}}
-.chip{{font:inherit;font-size:15px;padding:8px 14px;border-radius:999px;border:0;background:#E3E8E3;color:var(--ink);cursor:pointer}}
-.chip.on{{background:var(--ink);color:var(--paper)}}
-.item{{display:grid;gap:4px;padding:20px 22px;margin-bottom:12px;background:#fff;border-radius:22px 22px 22px 6px;text-decoration:none;color:inherit}}
-.item:hover,.item:focus{{outline:2px solid var(--ink)}}
-.subj{{font-size:14px;font-weight:700;color:#2B5AA3}}
-.t{{font-family:'Bricolage Grotesque',Verdana,sans-serif;font-size:24px;font-weight:600}}
-.m{{font-size:15px;color:var(--body)}}
+main{{max-width:720px;margin:0 auto;padding:56px 20px 72px}}
+header{{display:grid;grid-template-columns:1fr 40px;gap:24px;align-items:stretch;margin-bottom:40px}}
+h1{{font-family:'Bricolage Grotesque',Verdana,sans-serif;font-size:clamp(44px,9vw,72px);line-height:.95;letter-spacing:-.03em;margin:0 0 14px}}
+.by{{margin:0;color:var(--body);font-size:17px}}
+.strip{{position:relative;background:#fff;border-radius:3px;min-height:150px}}
+.strip::before{{content:"";position:absolute;left:0;right:0;top:12%;border-top:2px dashed var(--line)}}
+.strip::after{{content:"";position:absolute;left:0;right:0;bottom:12%;border-top:2px solid var(--line)}}
+.strip span{{position:absolute;left:50%;width:22px;height:11px;margin-left:-11px;border-radius:50%;background:var(--c);opacity:.85}}
+.search{{display:flex;align-items:center;border-bottom:2px solid var(--ink);margin-bottom:18px}}
+.search input{{flex:1;border:0;background:transparent;font:inherit;font-size:19px;padding:10px 0;color:var(--ink);outline:none;-webkit-appearance:none}}
+.search input::placeholder{{color:#8A938C}}
+.chips{{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}}
+.chip{{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:15px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}}
+.chip .cd{{width:10px;height:10px;border-radius:50%;background:var(--c)}}
+.chip.on{{background:var(--ink);border-color:var(--ink);color:var(--paper)}}
+.chip:focus-visible,.item:focus-visible{{outline:2px solid var(--ink);outline-offset:3px}}
+ul{{list-style:none;margin:0;padding:0}}
+.item{{display:grid;grid-template-columns:44px 1fr;gap:18px;align-items:start;padding:22px 24px 22px 18px;margin-bottom:12px;background:#fff;border-radius:28px 28px 28px 6px;text-decoration:none;color:inherit;transition:transform .15s ease}}
+.item:hover{{transform:translateX(4px)}}
+.spot{{width:44px;height:26px;margin-top:4px;border-radius:50%;background:var(--c);opacity:.85}}
+.txt{{display:grid;gap:3px}}
+.subj{{font-size:14px;font-weight:700;color:var(--c)}}
+.t{{font-family:'Bricolage Grotesque',Verdana,sans-serif;font-size:25px;font-weight:600;line-height:1.15}}
+.m,.a{{font-size:15px;color:var(--body)}}
 #empty{{display:none;color:var(--body)}}
-footer{{margin-top:40px;font-size:13px;color:var(--body);line-height:1.5}}
+footer{{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--body);line-height:1.55}}
+@media (prefers-reduced-motion:reduce){{.item{{transition:none}}}}
 </style></head><body><main>
-<h1>Prezentacije</h1>
-<input id="q" type="search" placeholder="Pretraži po naslovu, predmetu ili autoru" aria-label="Pretraga prezentacija">
-<div class="chips">{chips}</div>
-<div id="list">{rows}</div>
-<p id="empty">Nema prezentacija za ovu pretragu.</p>
+<header><div><h1>Prezentacije</h1><p class="by">Oleg Lučić, Gimnazija u Čačku</p></div><div class="strip" aria-hidden="true">{spots}</div></header>
+<label class="search"><input id="q" type="search" placeholder="Traži po naslovu, predmetu ili autoru" aria-label="Pretraga prezentacija"></label>
+<div class="chips" role="group" aria-label="Predmeti">{chips}</div>
+<ul id="list">{rows}</ul>
+<p id="empty">Nijedna prezentacija ne odgovara pretrazi.</p>
 <footer>© 2026 Oleg Lučić i koautori navedeni uz svaku prezentaciju. Sva prava zadržana. Sadržaj nije dozvoljeno kopirati, menjati ni objavljivati bez dozvole autora. Slike pripadaju svojim autorima.</footer>
 </main><script>
 const q=document.getElementById('q'),items=[...document.querySelectorAll('.item')],chips=[...document.querySelectorAll('.chip')];let subj='';
-function f(){{const t=q.value.trim().toLowerCase();let n=0;items.forEach(a=>{{const ok=(!subj||a.dataset.s===subj)&&(!t||a.dataset.q.includes(t));a.style.display=ok?'':'none';n+=ok}});document.getElementById('empty').style.display=n?'none':'block'}}
-q.oninput=f;chips.forEach(c=>c.onclick=()=>{{subj=c.dataset.s;chips.forEach(x=>x.classList.toggle('on',x===c));f()}});
+function f(){{const t=q.value.trim().toLowerCase();let n=0;items.forEach(a=>{{const ok=(!subj||a.dataset.s===subj)&&(!t||a.dataset.q.includes(t));a.parentNode.style.display=ok?'':'none';n+=ok}});document.getElementById('empty').style.display=n?'none':'block'}}
+q.oninput=f;chips.forEach(c=>c.onclick=()=>{{subj=c.dataset.s;chips.forEach(x=>{{x.classList.toggle('on',x===c);x.setAttribute('aria-pressed',x===c)}});f()}});
 </script></body></html>"""
 Path("src").mkdir(exist_ok=True)
 Path("src/index.html").write_text(page)
