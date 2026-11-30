@@ -27,8 +27,9 @@ html,body{margin:0;height:100%;background:#0E1621;overflow:hidden;font-family:'A
 #xfs{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:none;align-items:center;gap:10px;padding:14px 20px;border:0;border-radius:999px;font:inherit;font-size:18px;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;z-index:6;opacity:0;transition:opacity .25s}
 #xfs .ic{width:22px;height:22px}
 body.fs #xfs{display:flex}
-body.fs.showx #xfs,body.fs.static #xfs{opacity:1}
-body.fs.static:not(.showx) #xfs{opacity:.35}
+body.fs.last #xfs{opacity:1}
+body.fs.static #xfs{opacity:.35}
+body.fs:not(.last):not(.static) #xfs{display:none}
 #fsb{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;opacity:.8;transition:opacity .2s;z-index:5}
 #fsb:hover{opacity:1}
 #fsb svg{width:20px;height:20px}
@@ -37,7 +38,7 @@ body.ui-light{--ui-bg:rgba(241,244,241,.9);--ui-fg:#172231;--ui-ring:rgba(23,34,
 #copy{padding:0 10px;opacity:.7;font-size:12px;white-space:nowrap}
 @media (max-width:600px){#copy{display:none}#bar a{padding:9px 10px}#bar .lbl{display:none}}
 body.fs #bar,body.fs #hint,body.fs #fsb{display:none !important}
-body.fs.idle:not(.showx){cursor:none}
+body.fs.idle{cursor:none}
 #hint{display:none;position:fixed;top:12px;left:0;right:0;text-align:center;color:#C6CFD8;font-size:14px;z-index:4}
 @media (orientation:portrait) and (max-width:700px){body.paged #hint{display:block}}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#C6CFD8;font-size:15px}
@@ -47,13 +48,11 @@ CHROME_JS = """
 const bar=document.getElementById('bar'),num=document.getElementById('num');
 let i=0;
 function setTheme(l){const d=l<.35;document.body.classList.toggle('ui-dark',!d);document.body.classList.toggle('ui-light',d)}
-async function go(n){if(!V.n)return;i=Math.max(0,Math.min(V.n-1,n));await V.show(i);num.textContent=(i+1)+' / '+V.n;history.replaceState(null,'','#'+(i+1));setTheme(await V.lum(i))}
+async function go(n){if(!V.n)return;i=Math.max(0,Math.min(V.n-1,n));await V.show(i);num.textContent=(i+1)+' / '+V.n;B.classList.toggle('last',i===V.n-1);history.replaceState(null,'','#'+(i+1));setTheme(await V.lum(i))}
 function fsc(){document.body.classList.toggle('fs',!!(document.fullscreenElement||document.webkitFullscreenElement))}
 document.addEventListener('fullscreenchange',fsc);document.addEventListener('webkitfullscreenchange',fsc);
 let it,xt;const B=document.body;
-function showX(){if(!B.classList.contains('fs'))return;B.classList.add('showx');clearTimeout(xt);xt=setTimeout(()=>B.classList.remove('showx'),3000)}
-addEventListener('mousemove',()=>{B.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>B.classList.add('idle'),1500);showX()});
-addEventListener('pointerdown',showX);
+addEventListener('mousemove',()=>{B.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>B.classList.add('idle'),1500)});
 document.getElementById('xfs').onclick=e=>{e.stopPropagation();(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
 function toggleFs(){const d=document.documentElement;(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){document.getElementById('fsb').style.display='none';document.getElementById('fs').style.display='none'}
@@ -66,7 +65,7 @@ let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:
 addEventListener('touchend',e=>{if(x0===null||e.target.closest('#bar,#fsb,#xfs'))return;const x=e.changedTouches[0].clientX,dx=x-x0;x0=null;
  if(Math.abs(dx)>40&&V.n){go(i+(dx<0?1:-1));return}
  const w=innerWidth;if(V.n&&x<w*.25){go(i-1);return}if(V.n&&x>w*.75){go(i+1);return}
- if(B.classList.contains('fs'))showX();else{bar.classList.add('show');setTimeout(()=>bar.classList.remove('show'),2500)}});
+ if(!B.classList.contains('fs')){bar.classList.add('show');setTimeout(()=>bar.classList.remove('show'),2500)}});
 addEventListener('click',e=>{if(e.target.closest('#bar,#fsb,#xfs,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
 addEventListener('resize',()=>V.fit());
 (async()=>{await V.ready;const l=document.getElementById('load');if(l)l.remove();V.fit();
