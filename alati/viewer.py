@@ -20,16 +20,24 @@ html,body{margin:0;height:100%;background:#0E1621;overflow:hidden;font-family:'A
 #bar button,#bar a{background:transparent;color:var(--ui-fg);border:0;border-radius:999px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
 #bar button:hover,#bar a:hover{background:var(--ui-hover)}
 #bar button:focus-visible,#bar a:focus-visible,#fsb:focus-visible{outline:2px solid var(--ui-fg);outline-offset:2px}
-#bar span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+#bar #num{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+#bar .ic{width:18px;height:18px;display:block}
+#bar .back{display:inline-flex;align-items:center;gap:8px}
+#bar #prev,#bar #next{padding:9px 11px}
+#xfs{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:none;align-items:center;gap:10px;padding:14px 20px;border:0;border-radius:999px;font:inherit;font-size:18px;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;z-index:6;opacity:0;transition:opacity .25s}
+#xfs .ic{width:22px;height:22px}
+body.fs #xfs{display:flex}
+body.fs.showx #xfs,body.fs.static #xfs{opacity:1}
+body.fs.static:not(.showx) #xfs{opacity:.35}
 #fsb{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;opacity:.8;transition:opacity .2s;z-index:5}
 #fsb:hover{opacity:1}
 #fsb svg{width:20px;height:20px}
 body.ui-dark{--ui-bg:rgba(23,34,49,.86);--ui-fg:#F1F4F1;--ui-ring:rgba(241,244,241,.18);--ui-hover:rgba(241,244,241,.14)}
 body.ui-light{--ui-bg:rgba(241,244,241,.9);--ui-fg:#172231;--ui-ring:rgba(23,34,49,.2);--ui-hover:rgba(23,34,49,.08)}
 #copy{padding:0 10px;opacity:.7;font-size:12px;white-space:nowrap}
-@media (max-width:600px){#copy{display:none}#bar a{padding:9px 10px}}
+@media (max-width:600px){#copy{display:none}#bar a{padding:9px 10px}#bar .lbl{display:none}}
 body.fs #bar,body.fs #hint,body.fs #fsb{display:none !important}
-body.fs.idle{cursor:none}
+body.fs.idle:not(.showx){cursor:none}
 #hint{display:none;position:fixed;top:12px;left:0;right:0;text-align:center;color:#C6CFD8;font-size:14px;z-index:4}
 @media (orientation:portrait) and (max-width:700px){body.paged #hint{display:block}}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#C6CFD8;font-size:15px}
@@ -42,7 +50,11 @@ function setTheme(l){const d=l<.35;document.body.classList.toggle('ui-dark',!d);
 async function go(n){if(!V.n)return;i=Math.max(0,Math.min(V.n-1,n));await V.show(i);num.textContent=(i+1)+' / '+V.n;history.replaceState(null,'','#'+(i+1));setTheme(await V.lum(i))}
 function fsc(){document.body.classList.toggle('fs',!!(document.fullscreenElement||document.webkitFullscreenElement))}
 document.addEventListener('fullscreenchange',fsc);document.addEventListener('webkitfullscreenchange',fsc);
-let it;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>document.body.classList.add('idle'),1500)});
+let it,xt;const B=document.body;
+function showX(){if(!B.classList.contains('fs'))return;B.classList.add('showx');clearTimeout(xt);xt=setTimeout(()=>B.classList.remove('showx'),3000)}
+addEventListener('mousemove',()=>{B.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>B.classList.add('idle'),1500);showX()});
+addEventListener('pointerdown',showX);
+document.getElementById('xfs').onclick=e=>{e.stopPropagation();(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
 function toggleFs(){const d=document.documentElement;(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){document.getElementById('fsb').style.display='none';document.getElementById('fs').style.display='none'}
 document.getElementById('fsb').onclick=e=>{e.stopPropagation();toggleFs()};
@@ -51,14 +63,22 @@ document.getElementById('prev').onclick=e=>{e.stopPropagation();go(i-1)};
 document.getElementById('next').onclick=e=>{e.stopPropagation();go(i+1)};
 addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))go(i+1);if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);if(e.key==='Home')go(0);if(e.key==='End')go(V.n-1);if(e.key==='f')toggleFs()});
 let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
-addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40&&V.n)go(i+(dx<0?1:-1));else if(!document.body.classList.contains('fs')){bar.classList.add('show');setTimeout(()=>bar.classList.remove('show'),2500)}x0=null});
-addEventListener('click',e=>{if(e.target.closest('#bar,#fsb,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
+addEventListener('touchend',e=>{if(x0===null||e.target.closest('#bar,#fsb,#xfs'))return;const x=e.changedTouches[0].clientX,dx=x-x0;x0=null;
+ if(Math.abs(dx)>40&&V.n){go(i+(dx<0?1:-1));return}
+ const w=innerWidth;if(V.n&&x<w*.25){go(i-1);return}if(V.n&&x>w*.75){go(i+1);return}
+ if(B.classList.contains('fs'))showX();else{bar.classList.add('show');setTimeout(()=>bar.classList.remove('show'),2500)}});
+addEventListener('click',e=>{if(e.target.closest('#bar,#fsb,#xfs,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
 addEventListener('resize',()=>V.fit());
 (async()=>{await V.ready;const l=document.getElementById('load');if(l)l.remove();V.fit();
  if(V.n){document.body.classList.add('paged');go((parseInt(location.hash.slice(1))||1)-1)}
- else{['prev','next','num'].forEach(x=>document.getElementById(x).style.display='none');setTheme(V.staticLum??0)}})();
+ else{['prev','next','num'].forEach(x=>document.getElementById(x).style.display='none');B.classList.add('static');setTheme(V.staticLum??0)}})();
 """
 
+ICON = lambda d: f'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{d}"/></svg>'
+BACK = ICON("M19 12H5M11 6l-6 6 6 6")
+PREV = ICON("M15 6l-6 6 6 6")
+NEXT = ICON("M9 6l6 6-6 6")
+EXIT = ICON("M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5")
 FS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
 
 
@@ -73,7 +93,8 @@ def page(title, body, engine_js, css="", head="", extra_buttons="", module=False
 <div id="vp">{body}</div>
 <div id="hint">Okreni telefon za veći prikaz</div>
 <button id="fsb" aria-label="Ceo ekran" title="Ceo ekran (F)">{FS_ICON}</button>
-<div id="bar"><a href="../index.html">← Sve prezentacije</a><button id="prev" aria-label="Prethodni slajd">‹</button><span id="num"></span><button id="next" aria-label="Sledeći slajd">›</button>{extra_buttons}<button id="fs">Ceo ekran</button><small id="copy">{COPY}</small></div>
+<button id="xfs" aria-label="Izađi iz celog ekrana">{EXIT}<span>Izađi</span></button>
+<div id="bar"><a href="../index.html" class="back">{BACK}<span class="lbl">Sve prezentacije</span></a><button id="prev" aria-label="Prethodni slajd">{PREV}</button><span id="num"></span><button id="next" aria-label="Sledeći slajd">{NEXT}</button>{extra_buttons}<button id="fs">Ceo ekran</button><small id="copy">{COPY}</small></div>
 <script{' type="module"' if module else ''}>
 {engine_js}
 {CHROME_JS}
