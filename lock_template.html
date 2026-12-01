@@ -81,7 +81,16 @@ form{display:flex;flex-direction:column;gap:18px;align-self:end}
 
             // try to automatically decrypt on load if there is a saved password
             window.onload = async function () {
-                const { isSuccessful } = await staticrypt.handleDecryptOnLoad();
+                let isSuccessful = false;
+                // lozinka važi dok je kartica otvorena (sessionStorage), i bez "Zapamti me"
+                try {
+                    const h = sessionStorage.getItem("prez_sesija");
+                    if (h) {
+                        isSuccessful = (await staticrypt.handleDecryptionOfPageFromHash(h, false)).isSuccessful;
+                        if (!isSuccessful) sessionStorage.removeItem("prez_sesija");
+                    }
+                } catch (e) {}
+                if (!isSuccessful) isSuccessful = (await staticrypt.handleDecryptOnLoad()).isSuccessful;
 
                 // if we didn't decrypt anything on load, show the password prompt. Otherwise the content has already been
                 // replaced, no need to do anything
@@ -116,7 +125,8 @@ form{display:flex;flex-direction:column;gap:18px;align-self:end}
                 const password = document.getElementById("staticrypt-password").value,
                     isRememberChecked = document.getElementById("staticrypt-remember").checked;
 
-                const { isSuccessful } = await staticrypt.handleDecryptionOfPage(password, isRememberChecked);
+                const { isSuccessful, hashedPassword } = await staticrypt.handleDecryptionOfPage(password, isRememberChecked);
+                if (isSuccessful) { try { sessionStorage.setItem("prez_sesija", hashedPassword); } catch (e) {} }
 
                 if (!isSuccessful) {
                     const er=document.getElementById("err");er.textContent=templateError;er.classList.add("on");document.querySelector(".dot").classList.remove("shake");void document.querySelector(".dot").offsetWidth;document.querySelector(".dot").classList.add("shake");document.getElementById("staticrypt-password").select();
