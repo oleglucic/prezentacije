@@ -62,12 +62,14 @@ document.getElementById('prev').onclick=e=>{e.stopPropagation();go(i-1)};
 document.getElementById('next').onclick=e=>{e.stopPropagation();go(i+1)};
 addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))go(i+1);if(['ArrowLeft','PageUp','Backspace'].includes(e.key))go(i-1);if(e.key==='Home')go(0);if(e.key==='End')go(V.n-1);if(e.key==='f')toggleFs()});
 let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
-addEventListener('touchend',e=>{if(x0===null||e.target.closest('#bar,#fsb,#xfs'))return;const x=e.changedTouches[0].clientX,dx=x-x0;x0=null;
+let lastTouch=0;
+addEventListener('touchend',e=>{lastTouch=Date.now();if(x0===null||e.target.closest('#bar,#fsb,#xfs'))return;const x=e.changedTouches[0].clientX,dx=x-x0;x0=null;
  if(Math.abs(dx)>40&&V.n){go(i+(dx<0?1:-1));return}
  const w=innerWidth;if(V.n&&x<w*.25){go(i-1);return}if(V.n&&x>w*.75){go(i+1);return}
  if(!B.classList.contains('fs')){bar.classList.add('show');setTimeout(()=>bar.classList.remove('show'),2500)}});
-addEventListener('click',e=>{if(e.target.closest('#bar,#fsb,#xfs,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
+addEventListener('click',e=>{if(Date.now()-lastTouch<800)return;if(e.target.closest('#bar,#fsb,#xfs,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
 addEventListener('resize',()=>V.fit());
+window.__ok=true;
 (async()=>{await V.ready;const l=document.getElementById('load');if(l)l.remove();V.fit();
  window.__ok=true;
  if(V.n){document.body.classList.add('paged');go((parseInt(location.hash.slice(1))||1)-1)}
@@ -109,7 +111,7 @@ def page(title, body, engine_js, css="", head="", extra_buttons="", module=False
   if(p)p.onclick=function(e){{e.stopPropagation();show(i-1)}};if(n)n.onclick=function(e){{e.stopPropagation();show(i+1)}};
   var fb=document.getElementById('fsb');if(fb)fb.onclick=function(e){{e.stopPropagation();var d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||d.webkitRequestFullScreen||function(){{}}).call(d);}};
  }}
- window.addEventListener('error',function(){{setTimeout(rescue,300)}});
+ window.addEventListener('error',function(){{setTimeout(rescue,1500)}});
  setTimeout(rescue,4000);
 }})();
 </script>
