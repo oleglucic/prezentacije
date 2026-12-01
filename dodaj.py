@@ -54,7 +54,7 @@ def build_html_deck(proj: Path, blobs: Path, title: str):
         s = re.sub(r'src="/_blob/([0-9a-f]+)"', lambda m: f'src="{data_uri(m.group(1))}"', s)
         slides.append(s)
     stage_css = """#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
-#stage>section{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;overflow:hidden;display:none !important}
+#stage>section{position:absolute;top:0;left:0;width:1920px;height:1080px;box-sizing:border-box;overflow:hidden;display:none !important}
 #stage>section.on,#stage>section.leave{display:flex !important}
 #stage>section.on{z-index:2}#stage>section.leave{z-index:1;pointer-events:none}
 @keyframes tfi{from{opacity:0}}@keyframes tfo{to{opacity:0}}
@@ -108,7 +108,7 @@ async function render(){
 const V = {n: 0,
   ready: (async () => { doc = await pdfjsLib.getDocument({data: bytes}).promise; V.n = doc.numPages; })(),
   async show(i){ cur = i; await render(); },
-  lum(i){ return lums[i] ?? 0; },
+  lum(i){ return lums[i] || 0; },
   fit(){ if (doc) render(); }};
 """
 DL_JS = """

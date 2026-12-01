@@ -13,7 +13,7 @@ FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B
 
 CHROME_CSS = """
 html,body{margin:0;height:100%;background:#0E1621;overflow:hidden;font-family:'Atkinson Hyperlegible',Verdana,sans-serif;-webkit-user-select:none;user-select:none}
-#vp{position:fixed;inset:0;overflow:hidden}
+#vp{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden}
 #bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;font-size:15px;background:var(--ui-bg);color:var(--ui-fg);box-shadow:0 0 0 1px var(--ui-ring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
 @media (hover:hover){body:hover #bar{opacity:1;pointer-events:auto}}
 #bar.show,#bar:focus-within{opacity:1;pointer-events:auto}
@@ -41,7 +41,7 @@ body.fs #bar,body.fs #hint,body.fs #fsb{display:none !important}
 body.fs.idle{cursor:none}
 #hint{display:none;position:fixed;top:12px;left:0;right:0;text-align:center;color:#C6CFD8;font-size:14px;z-index:4}
 @media (orientation:portrait) and (max-width:700px){body.paged #hint{display:block}}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:#C6CFD8;font-size:15px}
+#load{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;color:#C6CFD8;font-size:15px}
 """
 
 CHROME_JS = """
@@ -69,8 +69,9 @@ addEventListener('touchend',e=>{if(x0===null||e.target.closest('#bar,#fsb,#xfs')
 addEventListener('click',e=>{if(e.target.closest('#bar,#fsb,#xfs,a,iframe'))return;if(V.n&&matchMedia('(hover:hover)').matches)go(i+(e.clientX>innerWidth/3?1:-1))});
 addEventListener('resize',()=>V.fit());
 (async()=>{await V.ready;const l=document.getElementById('load');if(l)l.remove();V.fit();
+ window.__ok=true;
  if(V.n){document.body.classList.add('paged');go((parseInt(location.hash.slice(1))||1)-1)}
- else{['prev','next','num'].forEach(x=>document.getElementById(x).style.display='none');B.classList.add('static');setTheme(V.staticLum??0)}})();
+ else{['prev','next','num'].forEach(x=>document.getElementById(x).style.display='none');B.classList.add('static');setTheme(V.staticLum||0)}})();
 """
 
 ICON = lambda d: f'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{d}"/></svg>'
@@ -89,6 +90,30 @@ def page(title, body, engine_js, css="", head="", extra_buttons="", module=False
 <title>{t}</title>{FONTS}{head}
 <style>{CHROME_CSS}{css}</style></head><body class="ui-dark">
 <div id="load">Učitavam…</div>
+<script>
+(function(){{
+ window.__ok=false;var done=false;
+ function rescue(){{
+  if(window.__ok||done)return;done=true;
+  var l=document.getElementById('load');if(l&&l.parentNode)l.parentNode.removeChild(l);
+  var st=document.getElementById('stage');if(!st)return;
+  var S=st.querySelectorAll('section'),i=0;
+  function fit(){{var W=document.documentElement.clientWidth,H=document.documentElement.clientHeight,k=Math.min(W/1920,H/1080);
+   var t='translate('+((W-1920*k)/2)+'px,'+((H-1080*k)/2)+'px) scale('+k+')';st.style.transform=t;st.style.webkitTransform=t;}}
+  function show(n){{i=Math.max(0,Math.min(S.length-1,n));for(var j=0;j<S.length;j++){{var c=S[j].className.split(' '),o=[];for(var q=0;q<c.length;q++){{var x=c[q];if(x&&x!=='on'&&x!=='leave'&&x.indexOf('in-')!==0&&x.indexOf('out-')!==0)o.push(x);}}if(j===i)o.push('on');S[j].className=o.join(' ');}}
+   var num=document.getElementById('num');if(num)num.textContent=(i+1)+' / '+S.length;}}
+  fit();show(0);window.addEventListener('resize',fit);
+  document.addEventListener('keydown',function(e){{var k=e.keyCode;if(k===39||k===34||k===32||k===13)show(i+1);if(k===37||k===33||k===8)show(i-1);}});
+  document.addEventListener('click',function(e){{var t=e.target;while(t&&t!==document.body){{if(t.id==='bar'||t.id==='fsb'||t.id==='xfs')return;t=t.parentNode;}}show(i+(e.clientX>window.innerWidth/3?1:-1));}});
+  var p=document.getElementById('prev'),n=document.getElementById('next');
+  if(p)p.onclick=function(e){{e.stopPropagation();show(i-1)}};if(n)n.onclick=function(e){{e.stopPropagation();show(i+1)}};
+  var fb=document.getElementById('fsb');if(fb)fb.onclick=function(e){{e.stopPropagation();var d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||d.webkitRequestFullScreen||function(){{}}).call(d);}};
+ }}
+ window.addEventListener('error',function(){{setTimeout(rescue,300)}});
+ setTimeout(rescue,4000);
+}})();
+</script>
+
 <div id="vp">{body}</div>
 <div id="hint">Okreni telefon za veći prikaz</div>
 <button id="fsb" aria-label="Ceo ekran" title="Ceo ekran (F)">{FS_ICON}</button>
