@@ -60,7 +60,7 @@ def build_html_deck(proj: Path, blobs: Path, title: str):
 @keyframes tfi{from{opacity:0}}@keyframes tfo{to{opacity:0}}
 @keyframes tpi{from{transform:translateX(100%)}}@keyframes tpo{to{transform:translateX(-100%)}}
 @keyframes tpib{from{transform:translateX(-100%)}}@keyframes tpob{to{transform:translateX(100%)}}
-#stage>section.in-fade{animation:tfi .5s ease both}#stage>section.out-fade{animation:tfo .5s ease both}
+#stage>section.in-fade{animation:tfi .6s ease both}#stage>section.out-fade{animation:none}
 #stage>section.in-push{animation:tpi .6s cubic-bezier(.65,0,.35,1) both}#stage>section.out-push{animation:tpo .6s cubic-bezier(.65,0,.35,1) both}
 #stage>section.in-pushb{animation:tpib .6s cubic-bezier(.65,0,.35,1) both}#stage>section.out-pushb{animation:tpob .6s cubic-bezier(.65,0,.35,1) both}
 @media (prefers-reduced-motion:reduce){#stage *,#stage>section{animation:none !important}}
@@ -74,7 +74,7 @@ const V={n:S.length,ready:Promise.resolve(),
   if(p<0){S[i].classList.add('on');return}
   const fwd=i>p,from=fwd?S[p]:S[i];let k=(from.dataset.transition||'fade');if(k!=='push')k='fade';if(k==='push'&&!fwd)k='pushb';
   S[p].classList.add('leave','out-'+k);S[i].classList.add('on','in-'+k);
-  this.t=setTimeout(()=>{S[p].classList.remove('leave','out-'+k);S[i].classList.remove('in-'+k)},650)},
+  this.t=setTimeout(()=>{S[p].classList.remove('leave','out-'+k);S[i].classList.remove('in-'+k)},700)},
  lum(i){return lumOf(getComputedStyle(S[i]).backgroundColor)},
  fit(){const W=document.documentElement.clientWidth,H=document.documentElement.clientHeight,k=Math.min(W/1920,H/1080);st.style.transform=`translate(${(W-1920*k)/2}px,${(H-1080*k)/2}px) scale(${k})`}};
 """
